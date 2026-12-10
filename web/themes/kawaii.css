@@ -41,9 +41,12 @@
   color: rgb(var(--primary));
 }
 
-[data-theme="kawaii"] .item.is-active .label {
+[data-theme="kawaii"] .label {
   padding: 0.28rem 0.7rem;
   border-radius: var(--r-sm);
+}
+
+[data-theme="kawaii"] .item.is-active .label {
   background: rgb(var(--primary));
   color: rgb(var(--on-fill));
 }

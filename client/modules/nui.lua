@@ -38,6 +38,7 @@ function nui.buildPayload(group)
                 progress = entry.progress or 0,
                 active = entry.active and true or false,
                 hold = entry.holdTime ~= nil,
+                holdTime = entry.holdTime,
                 holdPrefix = entry.holdTime and locale('hold') or nil,
             }
         end

@@ -44,9 +44,12 @@
   text-transform: uppercase;
 }
 
-[data-theme="modern"] .item.is-active .label {
+[data-theme="modern"] .label {
   padding: 0.28rem 0.55rem;
   border-radius: var(--r-sm);
+}
+
+[data-theme="modern"] .item.is-active .label {
   background: rgb(255, 255, 255);
   color: rgb(var(--ink));
 }

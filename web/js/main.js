@@ -96,9 +96,46 @@ function fallbackNode(text) {
 	return node;
 }
 
+const holds = new WeakMap();
+
+function setHold(item, value) {
+	item.style.setProperty("--hold", String(value));
+}
+
+function stopHold(item, value) {
+	const state = holds.get(item);
+	if (state) {
+		cancelAnimationFrame(state.frame);
+		holds.delete(item);
+	}
+	if (value !== undefined) setHold(item, value);
+}
+
+function startHold(item) {
+	stopHold(item);
+	const duration = Number(item.dataset.holdTime);
+	if (!duration) return;
+
+	const start = performance.now();
+	const state = {};
+	const tick = (now) => {
+		if (holds.get(item) !== state) return;
+		const progress = Math.min(1, (now - start) / duration);
+		setHold(item, progress);
+		if (progress >= 1) {
+			holds.delete(item);
+			return;
+		}
+		state.frame = requestAnimationFrame(tick);
+	};
+	holds.set(item, state);
+	state.frame = requestAnimationFrame(tick);
+}
+
 function renderPrompt(prompt) {
 	const item = el("div", "item");
 	item.dataset.id = prompt.id;
+	if (prompt.holdTime) item.dataset.holdTime = String(prompt.holdTime);
 	if (prompt.disabled) item.classList.add("is-disabled");
 	if (prompt.active) item.classList.add("is-active");
 
@@ -123,10 +160,7 @@ function renderPrompt(prompt) {
 		const hold = el("div", "hold");
 		const fill = el("div", "hold-fill");
 		const progress = Math.max(0, Math.min(1, prompt.progress || 0));
-		item.style.setProperty("--hold", String(progress));
-		if (!isBrowser || isAd) {
-			fill.style.width = `${progress * 100}%`;
-		}
+		setHold(item, progress);
 		hold.appendChild(fill);
 		item.appendChild(hold);
 	}
@@ -286,12 +320,16 @@ function patchPrompt(payload) {
 
 	const patch = payload.patch || {};
 	if (patch.disabled !== undefined) item.classList.toggle("is-disabled", !!patch.disabled);
-	if (patch.active !== undefined) item.classList.toggle("is-active", !!patch.active);
-	if (patch.progress !== undefined) {
+	if (patch.active !== undefined) {
+		const next = !!patch.active;
+		const was = item.classList.contains("is-active");
+		item.classList.toggle("is-active", next);
+		if (next && !was) startHold(item);
+		if (!next && was) stopHold(item, 0);
+	}
+	if (patch.progress !== undefined && !holds.has(item)) {
 		const progress = Math.max(0, Math.min(1, patch.progress));
-		item.style.setProperty("--hold", String(progress));
-		const fill = item.querySelector(".hold-fill");
-		if (fill) fill.style.width = `${progress * 100}%`;
+		setHold(item, progress);
 	}
 	if (patch.label) {
 		const label = item.querySelector(".label");
